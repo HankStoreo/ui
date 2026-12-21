@@ -12,29 +12,41 @@ Node and npm aren't needed. Don't run `npm install`: the `package.json` is only 
 
 The user supplies:
 
-- `DEST`: the folder in **their** project to copy the files into, for example `/path/to/my-site/ui`. Ask for it if they haven't said.
+- The folder in **their** project to copy the files into, for example `/path/to/my-site/ui`. Ask for it if they haven't said.
 - Which components to install: any of `button`, `kpi-tile` and `period-strip`. Default: all three.
 - Optionally, the HTML page to link them from.
 
 ## Install
 
-Run from the root of this repo, as one command: the first two lines, then the line for each component chosen. Replace the `DEST` value with the user's folder.
+Run from the root of this repo. Write the user's folder in place of `/path/to/my-site/ui` everywhere it appears (don't set a shell variable: some agents can't check a command that does). First the shared part:
 
 ```bash
-DEST="/path/to/my-site/ui"
-mkdir -p "$DEST/shared" && cp src/tokens.css "$DEST/" &&
-mkdir -p "$DEST/components/button" && cp src/components/button/button.css src/components/button/button.js "$DEST/components/button/" && cp src/shared/spinner.css "$DEST/shared/" &&
-mkdir -p "$DEST/components/kpi-tile" && cp src/components/kpi-tile/kpi-tile.css src/components/kpi-tile/kpi-tile.js "$DEST/components/kpi-tile/" && cp src/shared/sr-only.css "$DEST/shared/" &&
-mkdir -p "$DEST/components/period-strip" && cp src/components/period-strip/period-strip.css src/components/period-strip/period-strip.js "$DEST/components/period-strip/"
+mkdir -p "/path/to/my-site/ui/shared" && cp src/tokens.css "/path/to/my-site/ui/"
 ```
 
-The third line is the button, the fourth the KPI tile, the fifth the period strip. Leave out a component's line to skip it, and the `&&` at the end of whichever line is then last. Copy nothing else: each component's `index.html`, `README.md` and `*.test.js` are its demo, docs and tests.
+Then one line for each component chosen:
+
+```bash
+# button
+mkdir -p "/path/to/my-site/ui/components/button" && cp src/components/button/button.css src/components/button/button.js "/path/to/my-site/ui/components/button/" && cp src/shared/spinner.css "/path/to/my-site/ui/shared/"
+```
+
+```bash
+# kpi-tile
+mkdir -p "/path/to/my-site/ui/components/kpi-tile" && cp src/components/kpi-tile/kpi-tile.css src/components/kpi-tile/kpi-tile.js "/path/to/my-site/ui/components/kpi-tile/" && cp src/shared/sr-only.css "/path/to/my-site/ui/shared/"
+```
+
+```bash
+# period-strip
+mkdir -p "/path/to/my-site/ui/components/period-strip" && cp src/components/period-strip/period-strip.css src/components/period-strip/period-strip.js "/path/to/my-site/ui/components/period-strip/"
+```
+
+Copy nothing else: each component's `index.html`, `README.md` and `*.test.js` are its demo, docs and tests.
 
 ## Verify
 
 ```bash
-DEST="/path/to/my-site/ui"
-cd "$DEST" && find . -type f | sort
+cd "/path/to/my-site/ui" && find . -type f | sort
 ```
 
 Expected, with all three components:
@@ -78,7 +90,7 @@ Markup for each component is in its README (`src/components/<name>/README.md`). 
 
 This install changes only:
 
-- the `DEST` folder in the user's project, which it creates: `tokens.css`, `shared/` and `components/<name>/` for each component installed;
+- the folder the user named in their project, which it creates: `tokens.css`, `shared/` and `components/<name>/` for each component installed;
 - if the user named a page, that page's `<head>`, with the lines above.
 
 Nothing else, inside or outside this repo. No network calls, no package installs, no global tools, no credentials.
@@ -86,8 +98,7 @@ Nothing else, inside or outside this repo. No network calls, no package installs
 ## Uninstall
 
 ```bash
-DEST="/path/to/my-site/ui"
-rm -r "$DEST"
+rm -r "/path/to/my-site/ui"
 ```
 
 Then remove the lines added to the page's `<head>`, if any.
