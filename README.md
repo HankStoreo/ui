@@ -6,6 +6,9 @@ Small UI components in plain CSS and JavaScript. There's no framework and no bui
 | --- | --- | --- |
 | [Button](src/components/button/) | A lit button with primary, go and danger variants, busy and disabled states, and a press guard. | [Live demo](https://hankstoreo.github.io/ui/src/components/button/) |
 | [KPI tile](src/components/kpi-tile/) | A band of figures, each with a label, an optional change line, a sparkline and a definition. | [Live demo](https://hankstoreo.github.io/ui/src/components/kpi-tile/) |
+| [Period strip](src/components/period-strip/) | A run of periods in a table cell, one small tile a month, toned by state, with a tip that reads the spell and a band down the column. | [Live demo](https://hankstoreo.github.io/ui/src/components/period-strip/) |
+
+<img src="docs/media/period-strip.gif" alt="Hovering along a station's rainfall run: the tip reads each month's state and spell, then the pointer moves down a column and the band lights that month across every station." width="600">
 
 <img src="docs/media/kpi-colour-spark.gif" alt="Coloured KPI tiles (healthy, low battery, offline, all passed) whose sparklines draw in, then each lifts on hover, in light and then dark mode." width="600">
 
@@ -34,6 +37,12 @@ Copy `src/tokens.css`, the files in `src/shared/` that a component lists, and th
 
 There's nothing to install from npm. The `package.json` is only for running the tests.
 
+### Install with an agent
+
+[AGENTS.md](AGENTS.md) has the steps for a coding agent (Claude Code, Codex): it copies the files into a folder you name and changes nothing else. From a clone, paste:
+
+> Install and verify this project by following its AGENTS.md. Don't run anything it doesn't tell you to. Tell me if any step fails or needs something from me.
+
 ## Light and dark
 
 The components follow the system colour scheme. To choose one yourself, set `data-theme="light"` or `data-theme="dark"` on `<html>`. Under reduced motion, every transition and animation duration is 0ms.
@@ -50,7 +59,7 @@ The CSS relies on recent features: `light-dark()`, `color-mix()`, container quer
 | Firefox | 155 |
 | WebKit (Safari) | 26.6 |
 
-Older versions are untested. The tests check accessible names and descriptions as Playwright computes them from the DOM in each engine. Real screen readers haven't been tested.
+Older versions are untested. The tests check accessible names and descriptions as Playwright computes them from the DOM in each engine. Of real screen readers, only VoiceOver (macOS and iOS) has been tried, on the period strip's keyboard stop.
 
 ## Tests
 
@@ -66,7 +75,7 @@ The tests run every component test and every demo page (including an axe accessi
 
 `npm install` points git at `.githooks/`: pre-push runs `npm run check` (the browser tests are left to CI because they are slow), and commit-msg rejects AI co-author and session trailers. CI runs the check, the trailer scan and the tests on every push and pull request.
 
-The gifs and videos in `docs/media/` are recorded from the demo pages by `npm run media` (needs ffmpeg). Rerun it after any visual change.
+The gifs in `docs/media/` are recorded from the demo pages by `npm run media` (needs ffmpeg and gifski). It also writes an mp4 of each to `build/media/`, which git ignores. Rerun it after any visual change.
 
 ## Security
 

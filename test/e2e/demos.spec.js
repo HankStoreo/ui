@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test')
 const { demo, axe } = require('./helpers')
 
-for (const name of ['button', 'kpi-tile']) {
+for (const name of ['button', 'kpi-tile', 'period-strip']) {
   for (const theme of ['light', 'dark']) {
     test(`${name} demo, ${theme}: renders and passes axe`, async ({ page }) => {
       const errors = []

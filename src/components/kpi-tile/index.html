@@ -48,6 +48,7 @@
     <a class="kpi kpi--alert" href="#bd-offline" data-tip="Sensors that sent nothing in the past hour"><span class="kpi-v">1</span><span class="kpi-l">Offline</span><span class="kpi-n">Not reporting · past hour</span></a>
     <a class="kpi kpi--ok" href="#bd-checked" data-tip="Days whose readings passed the daily check this month"><span class="kpi-v">30</span><span class="kpi-l">Days checked</span><span class="kpi-n">All passed · this month</span></a>
     <a class="kpi kpi--zero" href="#bd-alerts" data-tip="Weather alerts open now"><span class="kpi-v">0</span><span class="kpi-l">Alerts open</span><span class="kpi-n">n = 0 of 40 this year</span></a>
+    <a class="kpi kpi--live" href="#bd-uploading" data-tip="Sensors sending their stored readings now"><span class="kpi-v">3</span><span class="kpi-l">Uploading</span><span class="kpi-n">Under way · now</span></a>
   </div>
 
   <h2>Colour and trend together: a state tile can carry a sparkline too</h2>
@@ -57,6 +58,15 @@
     <a class="kpi kpi--alert" href="#bd-offline" data-tip="Sensors that sent nothing in the past hour" data-spark="0,0,0,1,0,2,1"><span class="kpi-v">1</span><span class="kpi-d"><span class="signed">+1</span> vs yesterday</span><span class="kpi-l">Offline</span><span class="kpi-n">Not reporting · past hour</span></a>
     <a class="kpi kpi--ok" href="#bd-checked" data-tip="Days whose readings passed the daily check this month" data-spark="24,25,26,27,28,29,30"><span class="kpi-v">30</span><span class="kpi-d"><span class="signed">+1</span> vs yesterday</span><span class="kpi-l">Days checked</span><span class="kpi-n">All passed · this month</span></a>
   </div>
+
+  <h2>Tiles that filter: role="button" with aria-pressed; the chosen tile is held up</h2>
+  <div class="kpis" id="filter">
+    <a class="kpi" href="#bd-sensors" role="button" aria-pressed="true" data-tip="Every sensor on the roof"><span class="kpi-v">12</span><span class="kpi-l">All sensors</span><span class="kpi-n">on the roof</span></a>
+    <a class="kpi kpi--ok" href="#bd-sensors" role="button" aria-pressed="false" data-tip="Sensors that reported in the past hour"><span class="kpi-v">9</span><span class="kpi-l">Reporting</span><span class="kpi-n">Healthy · past hour</span></a>
+    <a class="kpi kpi--warn" href="#bd-battery" role="button" aria-pressed="false" data-tip="Sensors whose battery is below 20%"><span class="kpi-v">2</span><span class="kpi-l">Low battery</span><span class="kpi-n">Needs a look · below 20%</span></a>
+    <a class="kpi kpi--alert" href="#bd-offline" role="button" aria-pressed="false" data-tip="Sensors that sent nothing in the past hour"><span class="kpi-v">1</span><span class="kpi-l">Offline</span><span class="kpi-n">Not reporting · past hour</span></a>
+  </div>
+  <p class="demo-note" id="filter-out" role="status">Showing all sensors.</p>
 
   <h2>Static figures: nothing to open, so no hover; focusable for the definition</h2>
   <div class="kpis" id="static">
@@ -85,11 +95,21 @@
     <li id="bd-offline">Offline: 1 sensor.</li>
     <li id="bd-checked">Days checked: 30 days.</li>
     <li id="bd-alerts">Alerts open: none.</li>
+    <li id="bd-uploading">Uploading: 3 sensors.</li>
   </ul>
 </main>
 <script>
   const theme = document.getElementById('theme')
   theme.addEventListener('change', () => { theme.value ? document.documentElement.dataset.theme = theme.value : delete document.documentElement.dataset.theme })
+
+  // The filter band: one tile chosen at a time. A link with role="button" needs Space as well as Enter.
+  const band = document.getElementById('filter'), out = document.getElementById('filter-out')
+  const choose = (t) => {
+    for (const k of band.children) k.setAttribute('aria-pressed', String(k === t))
+    out.textContent = t.matches(':first-child') ? 'Showing all sensors.' : `Showing ${t.querySelector('.kpi-l').textContent.toLowerCase()} sensors.`
+  }
+  band.addEventListener('click', (e) => { const t = e.target.closest('.kpi'); if (t) { e.preventDefault(); choose(t) } })
+  band.addEventListener('keydown', (e) => { const t = e.target.closest('.kpi'); if (t && e.key === ' ') { e.preventDefault(); choose(t) } })
 </script>
 </body>
 </html>

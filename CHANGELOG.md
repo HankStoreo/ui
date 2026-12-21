@@ -2,6 +2,16 @@
 
 Each release is a git tag (`vX.Y.Z`). Breaking changes to class names, attributes or markup bump the major version.
 
+## v0.2.0 · period strip
+
+- **New component: period strip** (`src/components/period-strip/`). A run of periods in a table cell, one small tile a period, toned `.pt--ok`, `.pt--risk`, `.pt--alert` or `.pt--void`, with `.pt--ev` for an event. One shared tip reads the hovered tile (period, run, state, event and the spell it sits in), and one shared band lights its column down the table. Stacked runs (`.pstrip-set`), a month axis (`.pstrip-axis`), opt-in keyboard stepping, touch, and `periodStrip.label(root)` to name runs added later. Demo on invented weather-station data, README, tests in three engines, and three gifs.
+- **KPI tile:** a new state, `.kpi--live` (under way, blue), and a held-up look for a tile that filters the page (`a.kpi[role="button"][aria-pressed="true"]`). Both additive: no existing class or attribute changes. The sparkline curve's code is reorganised with the same output. Demo gains an under-way tile and a filter band; two new tests.
+- **Spinner:** the moving arc is now the blue under-way colour (`--live`) instead of amber.
+- **Tokens (additive):** `--risk-mark`, `--risk`, `--live`, `--edge-live`, `--fs-micro`, `--radius-inner`, `--z-pop`, `--raise-float` (and the `--raise-*` and `--float` values it is built from), `--motion-out` and `--motion-tip-warm`. Nothing removed or renamed.
+- **Agents:** `AGENTS.md` at the root: how a coding agent copies the components into a folder you name, how it checks the result, and what it touches (nothing else). README gains "Install with an agent".
+- **Tooling since v0.1.2:** `npm run check` (Biome lint and format check, plus a changelog and version match), git hooks (pre-push check; commit-msg rejects AI trailers), a CI trailer scan, Actions pinned by SHA, `SECURITY.md`, and the Biome formatter for tests and tooling (its settings moved into an override in this release, so the lint config matches the upstream kit's again).
+- **Media:** every gif re-recorded at 2x device pixels (a CSS zoom used before misplaced the period strip's tip). The mp4s are no longer committed: `npm run media` writes them to the ignored `build/media/`. The media script now sorts frames by time, which newer ffmpeg needs.
+
 ## v0.1.2 · sparkline edges
 
 - KPI tile: the sparkline now bleeds 1px past the tile's left, right and bottom edges, closing a hairline gap at the rounded bottom corners. Its glow is now an SVG blur filter inside each sparkline instead of a CSS `filter: blur()`; it looks the same. No class or attribute changes; the sparkline SVG gains one `<filter>` element.

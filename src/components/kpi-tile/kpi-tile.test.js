@@ -83,7 +83,7 @@ test('each figure is sized by its length, leaving out any .sr-only word', async 
 test('every tile with data-tip is described by it', async ({ page }) => {
   const tiles = page.locator('.kpi[data-tip]')
   const n = await tiles.count()
-  expect(n).toBe(23)
+  expect(n).toBe(28)
   for (let i = 0; i < n; i++) {
     const tip = await tiles.nth(i).getAttribute('data-tip')
     await expect(tiles.nth(i)).toHaveAccessibleDescription(tip)
@@ -117,4 +117,30 @@ test('the definition tooltip shows on keyboard focus', async ({ page }) => {
   const t = page.locator('#static > .kpi').first()
   await t.focus()
   await expect.poll(() => t.evaluate((el) => getComputedStyle(el, '::after').opacity)).toBe('1')
+})
+
+test('an under-way tile takes the live colour on its edge', async ({ page }) => {
+  const [live, ok] = await page.evaluate(() =>
+    ['.kpi--live', '.kpi--ok'].map((s) => getComputedStyle(document.querySelector(s)).borderTopColor),
+  )
+  expect(live).not.toBe(ok)
+  expect(live).not.toMatch(/^rgba\(0, 0, 0, 0\)$/)
+})
+
+test('a filter tile that is chosen is held up and its label goes medium weight', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const tiles = page.locator('#filter > .kpi')
+  const state = (i) =>
+    tiles.nth(i).evaluate((t) => ({
+      y: getComputedStyle(t).translate,
+      w: getComputedStyle(t.querySelector('.kpi-l')).fontWeight,
+    }))
+  const chosen = await state(0),
+    rest = await state(1)
+  expect(chosen.y).not.toBe(rest.y)
+  expect(Number(chosen.w)).toBeGreaterThan(Number(rest.w))
+  await tiles.nth(2).click()
+  await expect(tiles.nth(2)).toHaveAttribute('aria-pressed', 'true')
+  await expect(tiles.nth(0)).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('button', { name: /Low battery/, pressed: true })).toHaveCount(1)
 })

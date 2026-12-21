@@ -1,6 +1,6 @@
 // Records the README gifs (and an mp4 of each) from the demo pages. Rerun after any visual change:
 //   npm run media [clip-name]   (needs ffmpeg and gifski on PATH; PW_CHROMIUM_CHANNEL=chrome to use an installed Chrome)
-// Each clip drives the real components with Playwright. Frames are captured losslessly (PNG, page zoomed 2x) with
+// Each clip drives the real components with Playwright. Frames are captured losslessly (PNG, at 2x device pixels) with
 // their timestamps, retimed to a constant frame rate, cropped to the component, then encoded by gifski (gif) and
 // x264 (mp4). A small dot stands in for the pointer, since headless captures have no cursor; it is drawn by this
 // script, not by the components.
@@ -11,16 +11,20 @@ const { join } = require('node:path')
 
 const ROOT = join(__dirname, '..')
 const OUT = join(__dirname, 'media')
+const VIDEO = join(ROOT, 'build/media') // mp4s are for articles, not the README: kept out of git (.gitignore)
 const TMP = join(OUT, '.raw')
 const PORT = 4175
 const BASE = `http://127.0.0.1:${PORT}/src/components`
-const Z = 2 // the page is zoomed 2x in a 2x viewport: headless screencasts ignore deviceScaleFactor
-const VIEW = { width: 860 * Z, height: 560 * Z }
+// 2x device pixels. Headless screencasts ignore the context's deviceScaleFactor alone, so Chrome is also launched with
+// --force-device-scale-factor. (A CSS zoom on <html> did this before, but it misplaces anything positioned from
+// getBoundingClientRect, such as the period strip's tip and band.)
+const Z = 2
+const VIEW = { width: 860 * Z, height: 700 * Z }
 const FPS = 30
 const GIF_MAX_W = 1200 // device pixels: sharp at ~600 CSS px on a retina screen
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-// Pointer stand-in: a dot that follows the mouse and shrinks while pressed. Mouse coordinates are unzoomed, so divide.
+// Pointer stand-in: a dot that follows the mouse and shrinks while pressed.
 const POINTER = (z) => {
   addEventListener('DOMContentLoaded', () => {
     const d = document.createElement('div')
@@ -56,15 +60,17 @@ const POINTER = (z) => {
 // Glide the mouse onto an element (or a point) over `ms`, eased, one step per frame. `at` places the dot so it
 // doesn't cover what the clip shows: by default on a button's bottom edge, under the label, icon and spinner.
 const BTN = [0.5, 1, -3],
-  TILE = [0.86, 0.22, 0]
+  TILE = [0.86, 0.22, 0],
+  CELL = [0.7, 0.75, 0] // a period strip tile: the dot sits on its lower right, so the tile's colour still shows
+const strip = (row, i) => `#stations-${row} .pstrip > i:nth-child(${i + 1})`
 async function glide(page, to, ms = 520, at = BTN) {
   let x, y
   if (typeof to === 'string') {
     const b = await page.locator(to).boundingBox()
     x = b.x + b.width * at[0]
-    y = b.y + b.height * at[1] + at[2] * Z
+    y = b.y + b.height * at[1] + at[2]
   } else ({ x, y } = to)
-  const from = page._ptr || { x: x - 240, y: y + 180 }
+  const from = page._ptr || { x: x - 120, y: y + 90 }
   const n = Math.max(2, Math.round(ms / (1000 / FPS)))
   for (let i = 1; i <= n; i++) {
     const t = i / n,
@@ -74,7 +80,7 @@ async function glide(page, to, ms = 520, at = BTN) {
   }
   page._ptr = { x, y }
 }
-const away = (page) => glide(page, { x: 20, y: (page._ptr?.y ?? 400) + 280 })
+const away = (page) => glide(page, { x: 10, y: (page._ptr?.y ?? 200) + 140 })
 async function press(page, ms = 220) {
   await page.mouse.down()
   await sleep(ms)
@@ -228,13 +234,13 @@ const CLIPS = [
   {
     name: 'kpi-colours',
     page: 'kpi-tile',
-    crop: '.kpis:not(#colour-spark):has(.kpi--warn)',
+    crop: '.kpis:not(#colour-spark):not(#filter):has(.kpi--warn)',
     padTop: 70,
     alt: 'KPI tiles coloured by state (low battery, offline, all passed, none open), in light and then dark mode: each lifts on hover and shows its definition.',
     async run(page) {
       await sleep(500)
       for (const s of ['warn', 'alert', 'ok']) {
-        await glide(page, `.kpis:not(#colour-spark) .kpi--${s}`, 520, TILE)
+        await glide(page, `.kpis:not(#colour-spark):not(#filter) .kpi--${s}`, 520, TILE)
         await sleep(1000)
       }
       await away(page)
@@ -242,7 +248,7 @@ const CLIPS = [
       await setTheme(page, 'dark')
       await sleep(900)
       for (const s of ['warn', 'alert', 'ok']) {
-        await glide(page, `.kpis:not(#colour-spark) .kpi--${s}`, 520, TILE)
+        await glide(page, `.kpis:not(#colour-spark):not(#filter) .kpi--${s}`, 520, TILE)
         await sleep(1000)
       }
       await away(page)
@@ -288,6 +294,101 @@ const CLIPS = [
       await sleep(800)
     },
   },
+  {
+    name: 'period-strip',
+    page: 'period-strip',
+    crop: '#stations',
+    padBottom: 110,
+    alt: "Hovering along a station's rainfall run: the tip reads each month's state and spell, then the pointer moves down a column and the band lights that month across every station.",
+    async run(page) {
+      await glide(page, strip('valley', 1), 600, CELL)
+      await sleep(1100)
+      for (let i = 2; i <= 10; i++) {
+        await glide(page, strip('valley', i), 200, CELL)
+        await sleep(i === 4 || i === 9 ? 900 : 380)
+      }
+      for (const row of ['ridge', 'mill', 'reservoir', 'quarry', 'forest', 'airfield']) {
+        await glide(page, `#stations-${row} .pstrip:first-child > i:nth-child(11)`, 260, CELL)
+        await sleep(650)
+      }
+      await away(page)
+      await sleep(600)
+    },
+  },
+  {
+    name: 'period-strip-keyboard',
+    page: 'period-strip',
+    crop: '#stations',
+    padBottom: 110,
+    alt: "Keyboard: Tab onto a station's two runs, then the arrow keys step a cursor along rainfall and down to river level; the tip follows each month, and Escape closes it.",
+    async run(page) {
+      await page.locator('#theme').focus()
+      await sleep(400)
+      await page.keyboard.press('Tab')
+      await sleep(1200)
+      for (const k of [
+        'ArrowLeft',
+        'ArrowLeft',
+        'ArrowLeft',
+        'ArrowLeft',
+        'ArrowLeft',
+        'ArrowDown',
+        'ArrowLeft',
+        'ArrowLeft',
+        'Home',
+        'ArrowUp',
+        'End',
+      ]) {
+        await page.keyboard.press(k)
+        await sleep(k === 'ArrowDown' || k === 'Home' || k === 'End' ? 1000 : 480)
+      }
+      await page.keyboard.press('Escape')
+      await sleep(900)
+      await page.keyboard.press('Tab')
+      await sleep(1100)
+      for (const k of ['ArrowLeft', 'ArrowLeft', 'ArrowDown']) {
+        await page.keyboard.press(k)
+        await sleep(700)
+      }
+      await page.keyboard.press('Escape')
+      await sleep(700)
+    },
+  },
+  {
+    name: 'period-strip-scale',
+    page: 'period-strip',
+    crop: '#scale-wrap',
+    ownBox: true,
+    padBottom: 110,
+    alt: 'A scrolling table of 5,004 tiles: hovering along a row and down the rows, the tip and band follow with no lag.',
+    async before(page) {
+      await page.click('#scale-go')
+      await page.locator('#scale-wrap').evaluate((w) => {
+        w.style.maxHeight = '300px'
+        w.style.width = '580px' // the table and room for the tip, not the page's full width
+      })
+    },
+    async run(page) {
+      const row = (r, i) => `#scale tr:nth-child(${r}) .pstrip > i:nth-child(${i + 1})`
+      await glide(page, row(3, 2), 600, CELL)
+      await sleep(1000)
+      for (let i = 3; i < 18; i++) {
+        await glide(page, row(3, i), 140, CELL)
+        await sleep(160)
+      }
+      for (let r = 4; r <= 9; r++) {
+        await glide(page, row(r, 17), 140, CELL)
+        await sleep(220)
+      }
+      await page.mouse.wheel(0, 300)
+      await sleep(900)
+      const b = await page.locator('#scale-wrap').boundingBox()
+      await glide(page, { x: b.x + b.width * 0.4, y: b.y + b.height * 0.5 }, 400)
+      await sleep(1200)
+      await away(page)
+      await sleep(500)
+    },
+  },
 ]
 
 // Hide everything but the target (and the pointer dot), so neighbouring rows don't show at the crop's edges.
@@ -313,26 +414,29 @@ async function contentBox(target) {
 }
 
 async function record(browser, clip) {
-  const context = await browser.newContext({ viewport: VIEW, colorScheme: clip.theme || 'light' })
-  await context.addInitScript(POINTER, Z)
+  const context = await browser.newContext({
+    viewport: { width: VIEW.width / Z, height: VIEW.height / Z },
+    deviceScaleFactor: Z,
+    colorScheme: clip.theme || 'light',
+  })
+  await context.addInitScript(POINTER, 1)
   // Hide the demo page's own headings and notes so only the component is in frame.
-  await context.addInitScript(
-    (z) =>
-      addEventListener('DOMContentLoaded', () => {
-        document.documentElement.style.zoom = z
-        const s = document.createElement('style')
-        s.textContent = 'h2, .demo-bar, .demo-note, .kpis-cap, #presses { visibility: hidden; }'
-        document.head.append(s)
-      }),
-    Z,
+  await context.addInitScript(() =>
+    addEventListener('DOMContentLoaded', () => {
+      const s = document.createElement('style')
+      s.textContent = 'h2, .demo-bar, .demo-note, .kpis-cap, .key, #presses { visibility: hidden; }'
+      document.head.append(s)
+    }),
   )
   const page = await context.newPage()
   await page.goto(`${BASE}/${clip.page}/index.html`)
+  if (clip.before) await clip.before(page)
   const target = page.locator(clip.crop)
   await target.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   await hideRest(target)
   await sleep(clip.reload ? 100 : 1000)
-  const box = await contentBox(target)
+  const css = clip.ownBox ? await target.boundingBox() : await contentBox(target)
+  const box = { x: css.x * Z, y: css.y * Z, width: css.width * Z, height: css.height * Z } // device pixels
 
   const frames = []
   const cdp = await context.newCDPSession(page)
@@ -356,7 +460,7 @@ async function record(browser, clip) {
     })
     await page.reload({ waitUntil: 'domcontentloaded' })
     await hideRest(page.locator(clip.crop))
-    start = Date.now() / 1000 - 0.05
+    start = Date.now() / 1000 + 0.05 // after hideRest has painted: no stray first frame
   } else await sleep(200)
   await clip.run(page)
   const end = Date.now() / 1000
@@ -371,7 +475,8 @@ function encode(clip, { frames, start, end, box }) {
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(seq, { recursive: true })
   // The screencast sends a frame only when the page changes: hold each one until the next, at a fixed frame rate.
-  const kept = frames.filter((f) => f.t >= start - 0.001 && f.t <= end)
+  // Frames can arrive slightly out of order: sort by timestamp, so no hold is negative (newer ffmpeg rejects one).
+  const kept = frames.filter((f) => f.t >= start - 0.001 && f.t <= end).sort((a, b) => a.t - b.t)
   const before = frames.filter((f) => f.t < start).pop()
   if (before && !clip.reload) kept.unshift({ ...before, t: start })
   if (!kept.length) throw new Error(`${clip.name}: no frames captured`)
@@ -380,7 +485,7 @@ function encode(clip, { frames, start, end, box }) {
   })
   let list = 'ffconcat version 1.0\n'
   kept.forEach((f, i) => {
-    list += `file '${String(i).padStart(5, '0')}.png'\nduration ${((kept[i + 1]?.t ?? end) - f.t).toFixed(4)}\n`
+    list += `file '${String(i).padStart(5, '0')}.png'\nduration ${Math.max(0, (kept[i + 1]?.t ?? end) - f.t).toFixed(4)}\n`
   })
   list += `file '${String(kept.length - 1).padStart(5, '0')}.png'\n`
   writeFileSync(join(dir, 'list.ffconcat'), list)
@@ -391,7 +496,7 @@ function encode(clip, { frames, start, end, box }) {
   const x = Math.max(0, box.x - pad),
     y = Math.max(0, box.y - top)
   const w = even(Math.min(VIEW.width - x, box.width + pad * 2)),
-    h = even(Math.min(VIEW.height - y, box.height + top + pad))
+    h = even(Math.min(VIEW.height - y, box.height + top + (clip.padBottom ?? 24) * Z))
   const crop = `crop=${w}:${h}:${even(x)}:${even(y)}`
   execFileSync('ffmpeg', [
     '-y',
@@ -446,22 +551,26 @@ function encode(clip, { frames, start, end, box }) {
     '-movflags',
     '+faststart',
     '-an',
-    join(OUT, `${clip.name}.mp4`),
+    join(VIDEO, `${clip.name}.mp4`),
   ])
-  const kb = (f) => Math.round(statSync(join(OUT, f)).size / 1024)
+  const kb = (f) => Math.round(statSync(f).size / 1024)
   console.log(
-    `${clip.name}: ${(end - start).toFixed(1)}s, ${kept.length} captured frames (${(kept.length / (end - start)).toFixed(0)}/s), ${gifW}px, gif ${kb(`${clip.name}.gif`)} KB, mp4 ${kb(`${clip.name}.mp4`)} KB`,
+    `${clip.name}: ${(end - start).toFixed(1)}s, ${kept.length} captured frames (${(kept.length / (end - start)).toFixed(0)}/s), ${gifW}px, gif ${kb(join(OUT, `${clip.name}.gif`))} KB, mp4 ${kb(join(VIDEO, `${clip.name}.mp4`))} KB`,
   )
 }
 
 ;(async () => {
   mkdirSync(TMP, { recursive: true })
+  mkdirSync(VIDEO, { recursive: true })
   const server = spawn(process.execPath, [join(ROOT, 'test/e2e/serve.js')], {
     env: { ...process.env, PORT },
     stdio: 'ignore',
   })
   await sleep(400)
-  const browser = await chromium.launch({ channel: process.env.PW_CHROMIUM_CHANNEL || undefined })
+  const browser = await chromium.launch({
+    channel: process.env.PW_CHROMIUM_CHANNEL || undefined,
+    args: [`--force-device-scale-factor=${Z}`],
+  })
   try {
     const only = process.argv[2]
     for (const clip of CLIPS.filter((c) => !only || c.name === only)) encode(clip, await record(browser, clip))

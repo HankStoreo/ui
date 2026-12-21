@@ -1,0 +1,118 @@
+/* Period strip. A run of periods (months, weeks, quarters) in a table cell: one small square tile a period, toned by
+   its state and read left to right as a trend. Tiles are plain CSS (a glaze, a bevel and one unblurred shadow), so a
+   page of thousands stays cheap: no SVG, no filters, nothing bound per tile.
+   Markup: span.pstrip[role=img][aria-label][data-label] > i, one <i> a period, oldest first. Tones: .pt--ok, .pt--risk,
+   .pt--alert, .pt--void; no class is "no rating" and lies flat with a hairline edge, so a run has no holes. .pt--ev adds
+   an event dot on the tile's corner. data-t is the tile's text, "{period}: {state}[, {event}]".
+   Two or three runs stack in .pstrip-set (.pstrip-set--end puts labels after the tiles); labels share one fixed column
+   (--pstrip-label, default 5.5em). The column head takes .pstrip-axis, a letter a period on the same grid (<b> starts a
+   year). The latest tile sits a step higher; hover lifts a tile a pixel. Off in a flat theme (--raise-on: 0).
+   Size: --pt (tile, default 10px) and --pt-gap (2px), on the table or any ancestor. */
+.pstrip, .pstrip-axis {
+  --pt-w: var(--pt, 10px); --pt-g: var(--pt-gap, 2px); --pt-r: calc(var(--pt-w) * 0.2);
+  display: inline-flex; align-items: center; gap: var(--pt-g); white-space: nowrap; vertical-align: middle; line-height: 1;
+}
+.pstrip-set { display: inline-flex; flex-direction: column; gap: 3px; vertical-align: middle; }
+
+:is(.pstrip, .pstrip-axis)[data-label]::before {
+  content: attr(data-label); flex: none; width: var(--pstrip-label, 5.5em); margin-right: var(--space-1);
+  overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-micro); line-height: 1; color: var(--ink-dim);
+}
+.pstrip-set--end > :is(.pstrip, .pstrip-axis)[data-label]::before { order: 1; margin: 0 0 0 var(--space-1); }
+
+.pstrip > i {
+  flex: none; display: block; box-sizing: border-box; width: var(--pt-w); height: var(--pt-w); border-radius: var(--pt-r);
+  background: var(--panel); border: 1px solid var(--hair-strong);
+  transition: translate var(--motion-swap) var(--ease);
+}
+.pstrip > i:is(.pt--ok, .pt--risk, .pt--alert, .pt--void) {
+  border: 0;
+  background:
+    linear-gradient(color-mix(in srgb, var(--btn-light) calc(55% * var(--raise-on)), transparent) 0 1px, transparent 1px calc(100% - 1px),
+      color-mix(in srgb, var(--btn-shade) calc(22% * var(--raise-on)), transparent) calc(100% - 1px)),
+    linear-gradient(color-mix(in srgb, var(--btn-light) calc(34% * var(--raise-on)), transparent),
+      color-mix(in srgb, var(--btn-light) calc(10% * var(--raise-on)), transparent) 45%, transparent 55%,
+      color-mix(in srgb, var(--btn-shade) calc(14% * var(--raise-on)), transparent)) var(--c);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--btn-shade) calc(30% * var(--raise-on)), transparent);
+}
+.pstrip > i.pt--ok { --c: var(--ok); }
+.pstrip > i.pt--risk { --c: var(--risk-mark); }
+.pstrip > i.pt--alert { --c: var(--alert); }
+.pstrip > i.pt--void { --c: var(--ink); }
+
+.pstrip > i:last-child:is(.pt--ok, .pt--risk, .pt--alert, .pt--void) {
+  box-shadow: 0 1.5px 0 color-mix(in srgb, var(--btn-shade) calc(38% * var(--raise-on)), transparent);
+}
+
+.pstrip > i.pt--ev { position: relative; }
+.pstrip > i.pt--ev::after {
+  content: ''; position: absolute; top: -1.5px; right: -1.5px; width: 4px; height: 4px; border-radius: 50%;
+  background: var(--ink); box-shadow: 0 0 0 1px var(--panel);
+}
+
+@media (hover: hover) {
+  .pstrip > i:hover { translate: 0 calc(-1px * var(--raise-on)); }
+  .pstrip > i:hover:is(.pt--ok, .pt--risk, .pt--alert, .pt--void) {
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--btn-shade) calc(30% * var(--raise-on)), transparent);
+  }
+}
+.pstrip > i.is-cur { outline: 1.5px solid var(--ink); outline-offset: 1px; }
+:is(.pstrip, .pstrip-set)[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--pt-r); }
+
+.pstrip-axis { margin-top: 2px; color: var(--ink-faint); }
+.pstrip-axis > * { flex: none; width: var(--pt-w); font-size: var(--fs-micro); font-weight: 400; font-style: normal; text-align: center; letter-spacing: 0; text-transform: none; }
+.pstrip-axis > b { color: var(--ink-dim); font-weight: 600; }
+.pstrip-axis > :last-child { color: var(--ink); font-weight: 600; text-decoration: underline 1.5px; text-underline-offset: 2px; }
+
+.pstrip-tip { font-variant-numeric: tabular-nums; }
+.pstrip-tip > span { display: flex; align-items: center; gap: var(--space-1); }
+.pstrip-tip > span[hidden] { display: none; }
+.pstrip-tip-h > b { color: var(--ink); font-weight: 600; }
+.pstrip-tip-h > span { color: var(--ink-dim); font-size: var(--fs-micro); }
+.pstrip-tip-s { color: var(--ink); }
+.pstrip-tip-sw { flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--c, var(--panel)); box-shadow: inset 0 0 0 1px var(--hair-strong); }
+.pstrip-tip-sw:is(.pt--ok, .pt--risk, .pt--alert, .pt--void) { box-shadow: none; }
+.pstrip-tip-sw.pt--ok { --c: var(--ok); }
+.pstrip-tip-sw.pt--risk { --c: var(--risk-mark); }
+.pstrip-tip-sw.pt--alert { --c: var(--alert); }
+.pstrip-tip-sw.pt--void { --c: var(--ink); }
+.pstrip-tip-e::before { content: ''; flex: none; width: 4px; height: 4px; margin: 0 3px; border-radius: 50%; background: var(--ink); }
+.pstrip-tip-d { margin-top: 2px; color: var(--ink-dim); font-size: var(--fs-micro); }
+
+.pstrip-col {
+  position: fixed; top: 0; left: 0; pointer-events: none; opacity: 0; border-radius: var(--pt-r, 2px); will-change: translate, opacity;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  box-shadow: inset 1px 0 0 color-mix(in srgb, var(--ink) 10%, transparent), inset -1px 0 0 color-mix(in srgb, var(--ink) 10%, transparent);
+  transition: opacity var(--motion-quick) var(--ease);
+}
+.pstrip-col.is-on { opacity: 1; transition: opacity var(--motion-quick) var(--ease), translate var(--motion-swap) var(--ease), height var(--motion-swap) var(--ease); }
+.pstrip-axis > .is-col { color: var(--ink); font-weight: 600; }
+@media (forced-colors: active) {
+  .pstrip > i { forced-color-adjust: none; }
+  .pstrip > i:not(.pt--ok, .pt--risk, .pt--alert, .pt--void) { border-color: CanvasText; }
+}
+
+/* The shared tip's material: a floating panel in the top layer that grows from its tile and fades out. */
+.pstrip-tip {
+  z-index: var(--z-pop);
+  width: max-content; max-width: min(22rem, 80vw); padding: var(--space-2) var(--space-2);
+  font-family: var(--font-body); font-size: var(--fs-note); font-weight: 400; line-height: 1.45;
+  letter-spacing: 0; text-transform: none; text-align: left; white-space: normal; color: var(--ink-body);
+  background: var(--panel); border: 1px solid var(--hair); border-radius: var(--radius-inner);
+  box-shadow: var(--raise-float);
+  transform-origin: top left;
+  --tip-out: calc(var(--motion-quick) * var(--motion-out));
+}
+@supports selector(:popover-open) {
+  .pstrip-tip {
+    position: fixed; inset: auto; margin: 0; overflow: visible; pointer-events: auto;
+    transition: opacity var(--tip-out) var(--ease), scale var(--tip-out) var(--ease),
+      display var(--tip-out) allow-discrete, overlay var(--tip-out) allow-discrete;
+  }
+  .pstrip-tip:popover-open { transition-duration: var(--motion-quick); }
+  .pstrip-tip:not(:popover-open) { opacity: 0; scale: 0.96; }
+  @starting-style { .pstrip-tip:popover-open { opacity: 0; scale: 0.96; } }
+  .pstrip-tip[data-float-y="below"][data-float-x="end"] { transform-origin: top right; }
+  .pstrip-tip[data-float-y="above"][data-float-x="start"] { transform-origin: bottom left; }
+  .pstrip-tip[data-float-y="above"][data-float-x="end"] { transform-origin: bottom right; }
+}

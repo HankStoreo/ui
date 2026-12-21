@@ -59,7 +59,8 @@ The script watches the page, so tiles that React adds or changes are handled aut
 | `div.kpi[tabindex="0"]` | A figure that opens nothing. It's named as a group by its figure and label. |
 | `data-tip` | The definition. It shows on hover and keyboard focus, and is the tile's accessible description. |
 | `data-spark="v1,v2,…"` | Draws a sparkline behind the text, oldest value first. A blank or non-number is a gap, a value alone between gaps is a dot, and fewer than two numbers draws nothing. |
-| `.kpi--warn`, `.kpi--alert`, `.kpi--ok` | A tile that counts a state. Its edge, glow and line take the state's colour. Say the state in `.kpi-n` too, so colour isn't the only signal. |
+| `.kpi--warn`, `.kpi--alert`, `.kpi--ok`, `.kpi--live` | A tile that counts a state (`.kpi--live`: under way, in blue). Its edge, glow and line take the state's colour. Say the state in `.kpi-n` too, so colour isn't the only signal. |
+| `a.kpi[role="button"][aria-pressed]` | A tile that filters the page. The chosen one (`aria-pressed="true"`) is held up: lifted a little above hover, with an edge, shadow and glow in its state's colour (the accent on a neutral tile), and its label in medium weight. Your script sets `aria-pressed` and handles Space, since a link only activates on Enter. |
 | `.kpi--zero` | Nothing waiting: the figure goes quiet. |
 | `.kpi--loading` + `aria-busy="true"` | A placeholder bar. Put `<span class="sr-only">Loading</span>` in `.kpi-v`. |
 | `.kpi--error`, `.kpi--missing` | Shows `--`. Put a word (`No figure`, `No value`) in `.sr-only` inside `.kpi-v`, and say why in `.kpi-n`. |

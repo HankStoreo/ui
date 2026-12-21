@@ -25,3 +25,6 @@ playwright-report/
 
 # Media capture scratch
 docs/media/.raw/
+
+# Article-only media (mp4s from npm run media); the README uses the gifs in docs/media
+build/

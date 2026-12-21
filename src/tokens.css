@@ -4,6 +4,7 @@
    inside a raised box lifts less. */
 
 :root {
+  --z-pop: 30;
   --btn-nudge: 2px;
   --btn-turn: 135deg;
   --btn-turn-add: 90deg;
@@ -14,6 +15,8 @@
   --motion-state: 420ms;
   --motion-spin: 800ms;
   --motion-tip-delay: 400ms;
+  --motion-tip-warm: 300ms;
+  --motion-out: 0.8;
   --led-ok: #22D36B;
   --led-warn: #FFC61A;
   --led-alert: #FF3B3B;
@@ -22,6 +25,8 @@
   --edge-warn: color-mix(in srgb, var(--led-warn) 80%, var(--panel));
   --edge-ok: color-mix(in srgb, var(--led-ok) 80%, var(--panel));
   --edge-alert: color-mix(in srgb, var(--led-alert) 80%, var(--panel));
+  --edge-live: color-mix(in srgb, var(--live) 80%, var(--panel));
+  --risk-mark: color-mix(in oklab, var(--risk) 70%, var(--led-warn));
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 16px;
@@ -40,6 +45,8 @@
   --accent-ink: #FFFFFF;
   --ok: #1E7A33;
   --alert: #AE2E24;
+  --live: #1F63B8;
+  --risk: #B35300;
   --btn-light: var(--ground);
   --btn-shade: var(--ink);
   --btn-press: var(--btn-shade);
@@ -61,13 +68,20 @@
   --font-body: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
   --fs-body: 13px;
   --fs-note: 11.5px;
+  --fs-micro: 10.5px;
   --fs-title: clamp(22px, 2.2vw, 34px);
   --fw-title: 300;
   --fw-mid: 500;
   --radius-control: 3px;
   --radius-box: 8px;
+  --radius-inner: 6px;
   --raise-on: 1;
   --raise-step: 0.6;
+  --raise-near: 0 1px 3px;
+  --raise-near-a: 0.22;
+  --raise-far: 0 8px 22px;
+  --raise-far-a: 0.26;
+  --float: 0 18px 60px rgb(0 0 0 / 0.25);
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -83,6 +97,8 @@
   --accent-ink: #08090B;
   --ok: #4FB783;
   --alert: #E0574F;
+  --live: #5B9BE6;
+  --risk: #E8853A;
   --btn-light: var(--ink);
   --btn-shade: var(--ground);
   --btn-press: var(--btn-light);
@@ -117,6 +133,8 @@
     --accent-ink: #08090B;
     --ok: #4FB783;
     --alert: #E0574F;
+    --live: #5B9BE6;
+    --risk: #E8853A;
     --btn-light: var(--ink);
     --btn-shade: var(--ground);
     --btn-press: var(--btn-light);
@@ -156,6 +174,8 @@
 @container style(--depth-in: 6) { * { --depth: 6; } }
 :root, * {
   --raise-k: calc(var(--raise-on) * pow(var(--raise-step), var(--depth)));
+  --raise: var(--raise-near) rgb(0 0 0 / calc(var(--raise-near-a) * var(--raise-k))), var(--raise-far) rgb(0 0 0 / calc(var(--raise-far-a) * var(--raise-k)));
+  --raise-float: var(--raise), var(--float);
   --lift-tint: var(--btn-shade);
   --lift-s: 1;
   --lift-k: var(--raise-k);

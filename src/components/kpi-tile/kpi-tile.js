@@ -7,14 +7,11 @@
 // Call kpiTile.render(root) to redo a part of the page by hand.
 (() => {
   const W = 100, H = 40, PAD = 3
-  function monotonePath(p) {
-    const n = p.length;
-    if (n === 0) return '';
-    const f = (v) => +v.toFixed(2);
-    if (n === 1) return `M${f(p[0][0])},${f(p[0][1])}`;
-    if (n === 2) return `M${f(p[0][0])},${f(p[0][1])}L${f(p[1][0])},${f(p[1][1])}`;
-    const d = [], m = [];
+  const f2 = (v) => +v.toFixed(2);
+  function monoSlopes(p) {
+    const n = p.length, d = [], m = [];
     for (let i = 0; i < n - 1; i++) d[i] = (p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0]);
+    if (n < 3) return [d[0], d[0]];
     m[0] = d[0]; m[n - 1] = d[n - 2];
     for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
     for (let i = 0; i < n - 1; i++) {
@@ -22,12 +19,23 @@
       const a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b;
       if (h > 9) { const t = 3 / Math.sqrt(h); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
     }
-    let s = `M${f(p[0][0])},${f(p[0][1])}`;
-    for (let i = 0; i < n - 1; i++) {
+    return m;
+  }
+  function curveTo(p, m) {
+    let s = '';
+    for (let i = 0; i < p.length - 1; i++) {
+      if (!m) { s += `L${f2(p[i + 1][0])},${f2(p[i + 1][1])}`; continue; }
       const dx = (p[i + 1][0] - p[i][0]) / 3;
-      s += `C${f(p[i][0] + dx)},${f(p[i][1] + m[i] * dx)} ${f(p[i + 1][0] - dx)},${f(p[i + 1][1] - m[i + 1] * dx)} ${f(p[i + 1][0])},${f(p[i + 1][1])}`;
+      s += `C${f2(p[i][0] + dx)},${f2(p[i][1] + m[i] * dx)} ${f2(p[i + 1][0] - dx)},${f2(p[i + 1][1] - m[i + 1] * dx)} ${f2(p[i + 1][0])},${f2(p[i + 1][1])}`;
     }
     return s;
+  }
+  function monotonePath(p) {
+    const n = p.length;
+    if (n === 0) return '';
+    if (n === 1) return `M${f2(p[0][0])},${f2(p[0][1])}`;
+    if (n === 2) return `M${f2(p[0][0])},${f2(p[0][1])}L${f2(p[1][0])},${f2(p[1][1])}`;
+    return `M${f2(p[0][0])},${f2(p[0][1])}` + curveTo(p, monoSlopes(p));
   }
   let n = 0
   function draw(tile) {
@@ -98,6 +106,7 @@
     root.querySelectorAll('.kpi[data-tip]').forEach(describe)
   }
   window.kpiTile = { render: kpiSpark }
+
   function start() {
     kpiSpark()
     new MutationObserver((recs) => {
