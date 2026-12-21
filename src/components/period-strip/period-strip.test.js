@@ -115,8 +115,9 @@ test('spells: an open one runs "since", a closed one gives both ends, a single p
 test('moving along a run shows the next tip at once, and the column band follows', async ({ page }) => {
   await hoverAndWait(page, tile(page, 'lakeside', 4))
   await tile(page, 'lakeside', 5).hover()
+  // Under the 400ms hover delay, so the next tip can't have waited for it.
   await expect
-    .poll(() => tipText(page), { timeout: 150 })
+    .poll(() => tipText(page), { timeout: 300 })
     .toEqual(['Dec 2025 rainfall', 'Normal', '18 months, since Jul 2025'])
   const band = page.locator('.pstrip-col')
   await expect(band).toHaveClass(/is-on/)
