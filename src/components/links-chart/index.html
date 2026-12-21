@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Links chart · ui</title>
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../shared/sr-only.css">
+<link rel="stylesheet" href="links-chart.css">
+<script src="links-chart.js" defer></script>
+<style>
+  body { margin: 0; padding: var(--space-4) 16px; background: var(--ground); color: var(--ink-body); font: var(--fs-body)/1.5 var(--font-body); }
+  main { max-width: 1240px; margin: 0 auto; }
+  h1 { color: var(--ink); font-size: 20px; font-weight: 600; margin: 0 0 var(--space-2); }
+  h2 { color: var(--ink); font-size: var(--fs-body); font-weight: 600; margin: var(--space-6, 40px) 0 var(--space-1); }
+  h2 + p { margin: 0 0 var(--space-3); font-size: var(--fs-note); color: var(--ink-dim); max-width: 75ch; }
+  .demo-bar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; justify-content: space-between; border-bottom: 1px solid var(--hair); padding-bottom: var(--space-3); margin-bottom: var(--space-3); }
+  .demo-bar label, .demo-note { font-size: var(--fs-note); color: var(--ink-dim); }
+  .demo-note { max-width: 75ch; }
+  .narrow { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; }
+  .narrow > div { flex: none; }
+  .narrow .w360 { width: 360px; max-width: 100%; }
+  .narrow .w375 { width: 375px; max-width: 100%; }
+  .row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: 0 0 var(--space-2); }
+  button { font: inherit; font-size: var(--fs-note); padding: var(--space-1) var(--space-2); border: 1px solid var(--hair-strong); border-radius: var(--radius-control); background: var(--panel); color: var(--ink); cursor: pointer; }
+  #log { margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-3); min-height: 3.2em; max-height: 9em; overflow: auto; font: var(--fs-note)/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink-body); background: var(--panel); border: 1px solid var(--hair); border-radius: var(--radius-control); white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<main>
+  <div class="demo-bar">
+    <h1>Links chart</h1>
+    <label>Theme <select id="theme"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  </div>
+  <p class="demo-note">A made-up network of weather stations, and how its readings become a forecast. Every name and number is invented. Hover or Tab to a box to trace its links; click, Enter or Space selects it. Each chart writes a summary sentence and a values table (under "All … and their links").</p>
+
+  <h2>Left to right: groups, a skipped column, a loop, an unlinked box, a missing box</h2>
+  <p>Rain radar feeds the model directly, so its link runs in a lane through the check columns. Verification compares the forecast with what fell and feeds back into the model: a loop, drawn running back. The paper archive has no links. One link names a snow pole that isn't a box, so it isn't drawn and the chart says so under the plot.</p>
+  <figure class="chart" id="readings" data-chart><script type="application/json">{
+    "kind": "links", "title": "From readings to a forecast", "sub": "One forecast cycle",
+    "noun": "steps", "nounOne": "step", "verbs": { "in": "Takes from", "out": "Feeds" },
+    "layers": ["Instruments", "Checks", "", "Model", "Forecasts", "Afterwards"],
+    "nodes": [
+      { "id": "rain", "label": "Rain gauges", "group": "Instrument", "note": "Tipping buckets, read every 15 minutes" },
+      { "id": "river", "label": "River gauges", "group": "Instrument" },
+      { "id": "mast", "label": "Wind masts", "group": "Instrument" },
+      { "id": "balloon", "label": "Weather balloons", "group": "Instrument", "note": "Launched twice a day" },
+      { "id": "radar", "label": "Rain radar", "group": "Instrument" },
+      { "id": "range", "label": "Range check", "group": "Check", "note": "Drops a reading the gauge could never give" },
+      { "id": "spike", "label": "Spike check", "group": "Check" },
+      { "id": "gaps", "label": "Gap filling", "group": "Check" },
+      { "id": "model", "label": "Forecast model", "group": "Model" },
+      { "id": "hourly", "label": "Hourly forecast", "group": "Forecast" },
+      { "id": "flood", "label": "Flood alerts", "group": "Forecast" },
+      { "id": "verify", "label": "Verification", "group": "Model", "note": "Compares yesterday's forecast with what fell" },
+      { "id": "archive", "label": "Paper records archive", "group": "Instrument", "note": "Not digitised yet" }
+    ],
+    "links": [
+      { "from": "rain", "to": "range" }, { "from": "river", "to": "range" }, { "from": "mast", "to": "spike" },
+      { "from": "balloon", "to": "spike" }, { "from": "range", "to": "gaps" }, { "from": "spike", "to": "gaps" },
+      { "from": "gaps", "to": "model" }, { "from": "radar", "to": "model" }, { "from": "model", "to": "hourly" },
+      { "from": "model", "to": "flood" }, { "from": "river", "to": "flood", "note": "River levels go straight to flood alerts too" },
+      { "from": "hourly", "to": "verify" }, { "from": "verify", "to": "model" }, { "from": "snowpole", "to": "range" }
+    ]
+  }</script></figure>
+
+  <h2>Counts and a highlight</h2>
+  <p>The number in a box counts its links out (<code>count: "out"</code>). <code>highlight</code> picks out one box's links, with its own line in the legend.</p>
+  <figure class="chart" id="counts" data-chart><script type="application/json">{
+    "kind": "links", "title": "Which stations feed which checks", "sub": "Eight stations, four checks",
+    "noun": "boxes", "nounOne": "box", "verbs": { "in": "Checked from", "out": "Sends to" },
+    "count": "out", "countLabel": "Number in a box: checks it sends to",
+    "highlight": ["hill"], "highlightLabel": "Hill Top's readings",
+    "layers": ["Stations", "Checks", "Kept"],
+    "nodes": [
+      { "id": "hill", "label": "Hill Top" }, { "id": "ford", "label": "Ford Bridge" }, { "id": "marsh", "label": "Marsh End" },
+      { "id": "pier", "label": "North Pier" }, { "id": "moor", "label": "High Moor" }, { "id": "wood", "label": "Long Wood" },
+      { "id": "lake", "label": "Lakeside" }, { "id": "cliff", "label": "Cliff Path" },
+      { "id": "range", "label": "Range check" }, { "id": "spike", "label": "Spike check" }, { "id": "freeze", "label": "Frozen gauge check" },
+      { "id": "neigh", "label": "Neighbour check" }, { "id": "store", "label": "Clean readings" }
+    ],
+    "links": [
+      { "from": "hill", "to": "range" }, { "from": "hill", "to": "spike" }, { "from": "hill", "to": "freeze" }, { "from": "hill", "to": "neigh" },
+      { "from": "ford", "to": "range" }, { "from": "ford", "to": "neigh" }, { "from": "marsh", "to": "range" }, { "from": "pier", "to": "spike" },
+      { "from": "moor", "to": "freeze" }, { "from": "moor", "to": "spike" }, { "from": "wood", "to": "neigh" }, { "from": "lake", "to": "range" },
+      { "from": "cliff", "to": "spike" }, { "from": "range", "to": "store" }, { "from": "spike", "to": "store" }, { "from": "freeze", "to": "store" },
+      { "from": "neigh", "to": "store" }
+    ]
+  }</script></figure>
+
+  <h2>Fixed columns</h2>
+  <p>A box's column is the longest run of links that reaches it, unless the box sets <code>layer</code>. Here the climate summary is held in the last column, though only one link reaches it.</p>
+  <figure class="chart" id="fixed" data-chart><script type="application/json">{
+    "kind": "links", "title": "Where a month's rainfall ends up", "noun": "steps", "nounOne": "step",
+    "layers": ["Collect", "Check", "Sum", "Publish"],
+    "nodes": [
+      { "id": "daily", "label": "Daily totals" }, { "id": "check", "label": "Monthly check" }, { "id": "sum", "label": "Monthly sum" },
+      { "id": "map", "label": "Rainfall map" }, { "id": "climate", "label": "Climate summary", "layer": 3 }
+    ],
+    "links": [
+      { "from": "daily", "to": "check" }, { "from": "check", "to": "sum" }, { "from": "sum", "to": "map" }, { "from": "daily", "to": "climate" }
+    ]
+  }</script></figure>
+
+  <h2>Top to bottom: states, a done tick, summary off</h2>
+  <p><code>direction: "down"</code> reads in rows and fits the width, so it works on a phone. Each box can carry a state: a word mapped to a tone, so the colour never stands alone. The summary sentence is hidden here (<code>summary: false</code>) and still read by screen readers.</p>
+  <figure class="chart" id="cycle" data-chart><script type="application/json">{
+    "kind": "links", "direction": "down", "title": "This morning's forecast run", "sub": "06:00 cycle", "summary": false,
+    "noun": "steps", "nounOne": "step", "verbs": { "in": "Waits for", "out": "Then" },
+    "states": { "done": { "label": "Done", "tone": "ok" }, "late": { "label": "Late", "tone": "warn" }, "missed": { "label": "Missed", "tone": "alert" },
+                "estimated": { "label": "Estimated", "tone": "ai" }, "waiting": { "label": "Waiting", "tone": "mute" } },
+    "nodes": [
+      { "id": "gauges", "label": "Gauge readings in", "state": "done", "group": "Observe" },
+      { "id": "balloons", "label": "Balloon soundings in", "state": "late", "group": "Observe", "note": "One launch held by high wind" },
+      { "id": "sat", "label": "Satellite pass", "state": "missed", "group": "Observe" },
+      { "id": "checks", "label": "Quality checks", "state": "done", "group": "Check" },
+      { "id": "fill", "label": "Fill the gaps", "state": "estimated", "group": "Check", "note": "The missed pass is filled from the last good one" },
+      { "id": "run", "label": "Model run", "state": "waiting", "group": "Model" },
+      { "id": "issue", "label": "Issue the forecast", "state": "waiting", "group": "Issue" }
+    ],
+    "links": [
+      { "from": "gauges", "to": "checks" }, { "from": "balloons", "to": "checks" }, { "from": "sat", "to": "fill" },
+      { "from": "checks", "to": "run" }, { "from": "fill", "to": "run" }, { "from": "run", "to": "issue" }
+    ]
+  }</script></figure>
+
+  <h2>Stages</h2>
+  <p>Named rows (<code>layers</code>) become stages, drawn as wells behind their rows; an unnamed row joins the stage above. Verification loops back up the right-hand side.</p>
+  <figure class="chart" id="stages" data-chart><script type="application/json">{
+    "kind": "links", "direction": "down", "title": "A forecast, start to finish", "noun": "steps", "nounOne": "step",
+    "verbs": { "in": "Takes from", "out": "Feeds" }, "layers": ["Observe", "Check", "", "Model", "Issue"],
+    "states": { "done": { "label": "Done", "tone": "ok" }, "running": { "label": "Running", "tone": "ink" } },
+    "nodes": [
+      { "id": "rain", "label": "Rain gauges", "state": "done" }, { "id": "river", "label": "River gauges", "state": "done" },
+      { "id": "mast", "label": "Wind masts", "state": "done" }, { "id": "radar", "label": "Rain radar", "state": "done" },
+      { "id": "range", "label": "Range check", "state": "done" }, { "id": "spike", "label": "Spike check", "state": "done" },
+      { "id": "gaps", "label": "Gap filling", "state": "done" }, { "id": "model", "label": "Forecast model", "state": "running" },
+      { "id": "hourly", "label": "Hourly forecast" }, { "id": "flood", "label": "Flood alerts" }, { "id": "verify", "label": "Verification" }
+    ],
+    "links": [
+      { "from": "rain", "to": "range" }, { "from": "river", "to": "range" }, { "from": "mast", "to": "spike" }, { "from": "radar", "to": "spike" },
+      { "from": "range", "to": "gaps" }, { "from": "spike", "to": "gaps" }, { "from": "gaps", "to": "model" }, { "from": "model", "to": "hourly" },
+      { "from": "model", "to": "flood" }, { "from": "hourly", "to": "verify" }, { "from": "verify", "to": "model" }
+    ]
+  }</script></figure>
+
+  <h2>Narrow</h2>
+  <p>The same run at 360 and 375 pixels wide: names wrap at words, a wide row wraps into sub-rows, and nothing scrolls sideways.</p>
+  <div class="narrow">
+    <div class="w360"><figure class="chart" id="narrow360" data-chart><script type="application/json">{
+      "kind": "links", "direction": "down", "title": "Stations into one check", "noun": "boxes", "nounOne": "box",
+      "nodes": [
+        { "id": "a", "label": "Hill Top" }, { "id": "b", "label": "Ford Bridge" }, { "id": "c", "label": "Marsh End" }, { "id": "d", "label": "North Pier" },
+        { "id": "e", "label": "High Moor upper rain gauge" }, { "id": "f", "label": "Lakeside" }, { "id": "check", "label": "Neighbour check" }, { "id": "out", "label": "Clean readings" }
+      ],
+      "links": [
+        { "from": "a", "to": "check" }, { "from": "b", "to": "check" }, { "from": "c", "to": "check" }, { "from": "d", "to": "check" },
+        { "from": "e", "to": "check" }, { "from": "f", "to": "check" }, { "from": "check", "to": "out" }
+      ]
+    }</script></figure></div>
+    <div class="w375"><figure class="chart" id="narrow375" data-chart><script type="application/json">{
+      "kind": "links", "direction": "down", "title": "The same run, phone width", "noun": "steps", "nounOne": "step",
+      "states": { "done": { "label": "Done", "tone": "ok" }, "late": { "label": "Late", "tone": "warn" }, "waiting": { "label": "Waiting", "tone": "mute" } },
+      "nodes": [
+        { "id": "gauges", "label": "Gauge readings in", "state": "done" }, { "id": "balloons", "label": "Balloon soundings in", "state": "late" },
+        { "id": "checks", "label": "Quality checks", "state": "done" }, { "id": "run", "label": "Model run", "state": "waiting" },
+        { "id": "issue", "label": "Issue the forecast", "state": "waiting" }
+      ],
+      "links": [
+        { "from": "gauges", "to": "checks" }, { "from": "balloons", "to": "checks" }, { "from": "checks", "to": "run" }, { "from": "run", "to": "issue" }, { "from": "issue", "to": "checks" }
+      ]
+    }</script></figure></div>
+  </div>
+
+  <h2>From script: selection, events and updates</h2>
+  <p>This chart is drawn with <code>linksChart.draw(figure, spec)</code>. Selecting a box fires <code>chart-select</code>; the log below shows each event's detail. The buttons call <code>update(spec)</code> on the returned handle.</p>
+  <div class="row">
+    <button type="button" id="radar-down">Mark the radar down</button>
+    <button type="button" id="radar-up">Mark the radar back up</button>
+  </div>
+  <figure class="chart" id="scripted"></figure>
+  <pre id="log" aria-live="polite" aria-label="Selection events">Select a box to see its event.</pre>
+</main>
+<script>
+  const theme = document.getElementById('theme')
+  theme.addEventListener('change', () => { theme.value ? document.documentElement.dataset.theme = theme.value : delete document.documentElement.dataset.theme })
+
+  const spec = (radar) => ({
+    kind: 'links', title: 'Which instruments the model uses', sub: radar === 'down' ? 'Rain radar down since 04:10' : 'All instruments reporting',
+    noun: 'boxes', nounOne: 'box', verbs: { in: 'Uses', out: 'Used by' }, selected: 'model',
+    states: { up: { label: 'Reporting', tone: 'ok' }, down: { label: 'Down', tone: 'alert' } },
+    nodes: [
+      { id: 'rain', label: 'Rain gauges', state: 'up' }, { id: 'mast', label: 'Wind masts', state: 'up' },
+      { id: 'radar', label: 'Rain radar', state: radar }, { id: 'model', label: 'Forecast model' }, { id: 'hourly', label: 'Hourly forecast' },
+    ],
+    links: [{ from: 'rain', to: 'model' }, { from: 'mast', to: 'model' }, { from: 'radar', to: 'model' }, { from: 'model', to: 'hourly' }],
+  })
+  const log = document.getElementById('log')
+  document.addEventListener('chart-select', (e) => {
+    const line = `${e.target.id}: ${JSON.stringify(e.detail)}`
+    log.textContent = log.dataset.n ? `${line}\n${log.textContent}` : line
+    log.dataset.n = (+log.dataset.n || 0) + 1
+  })
+  addEventListener('DOMContentLoaded', () => {
+    const chart = window.linksChart.draw(document.getElementById('scripted'), spec('up'))
+    document.getElementById('radar-down').addEventListener('click', () => chart.update(spec('down')))
+    document.getElementById('radar-up').addEventListener('click', () => chart.update(spec('up')))
+  })
+</script>
+</body>
+</html>

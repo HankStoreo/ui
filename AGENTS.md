@@ -13,7 +13,7 @@ Node and npm aren't needed. Don't run `npm install`: the `package.json` is only 
 The user supplies:
 
 - The folder in **their** project to copy the files into, for example `/path/to/my-site/ui`. Ask for it if they haven't said.
-- Which components to install: any of `button`, `kpi-tile` and `period-strip`. Default: all three.
+- Which components to install: any of `button`, `kpi-tile`, `period-strip` and `links-chart`. Default: all four.
 - Optionally, the HTML page to link them from.
 
 ## Install
@@ -41,6 +41,11 @@ mkdir -p "/path/to/my-site/ui/components/kpi-tile" && cp src/components/kpi-tile
 mkdir -p "/path/to/my-site/ui/components/period-strip" && cp src/components/period-strip/period-strip.css src/components/period-strip/period-strip.js "/path/to/my-site/ui/components/period-strip/"
 ```
 
+```bash
+# links-chart
+mkdir -p "/path/to/my-site/ui/components/links-chart" && cp src/components/links-chart/links-chart.css src/components/links-chart/links-chart.js "/path/to/my-site/ui/components/links-chart/" && cp src/shared/sr-only.css "/path/to/my-site/ui/shared/"
+```
+
 Copy nothing else: each component's `index.html`, `README.md` and `*.test.js` are its demo, docs and tests.
 
 ## Verify
@@ -49,13 +54,15 @@ Copy nothing else: each component's `index.html`, `README.md` and `*.test.js` ar
 cd "/path/to/my-site/ui" && find . -type f | sort
 ```
 
-Expected, with all three components:
+Expected, with all four components:
 
 ```text
 ./components/button/button.css
 ./components/button/button.js
 ./components/kpi-tile/kpi-tile.css
 ./components/kpi-tile/kpi-tile.js
+./components/links-chart/links-chart.css
+./components/links-chart/links-chart.js
 ./components/period-strip/period-strip.css
 ./components/period-strip/period-strip.js
 ./shared/spinner.css
@@ -63,7 +70,7 @@ Expected, with all three components:
 ./tokens.css
 ```
 
-With fewer, only `tokens.css` and the chosen components' lines: `shared/spinner.css` comes with the button and `shared/sr-only.css` with the KPI tile.
+With fewer, only `tokens.css` and the chosen components' lines: `shared/spinner.css` comes with the button and `shared/sr-only.css` with the KPI tile or the links chart.
 
 ## Link (only if the user named a page)
 
@@ -82,6 +89,10 @@ Add these to the `<head>` of the page the user named, with paths relative to tha
 <!-- period-strip -->
 <link rel="stylesheet" href="ui/components/period-strip/period-strip.css">
 <script src="ui/components/period-strip/period-strip.js" defer></script>
+<!-- links-chart (skip the sr-only line if the kpi-tile's is already there) -->
+<link rel="stylesheet" href="ui/shared/sr-only.css">
+<link rel="stylesheet" href="ui/components/links-chart/links-chart.css">
+<script src="ui/components/links-chart/links-chart.js" defer></script>
 ```
 
 Markup for each component is in its README (`src/components/<name>/README.md`). Don't write the user's markup unless they ask.

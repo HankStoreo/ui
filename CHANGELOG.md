@@ -2,6 +2,14 @@
 
 Each release is a git tag (`vX.Y.Z`). Breaking changes to class names, attributes or markup bump the major version.
 
+## v0.3.0 · links chart
+
+- **New component: links chart** (`src/components/links-chart/`). What feeds what: boxes in columns, read left to right, or in rows, read top to bottom (`direction: "down"`, fitted to a phone). A box's column is the longest run of links that reaches it, unless it sets `layer`; boxes are ordered to remove crossings; a link that skips columns runs in a lane; a link that points back is drawn as a loop and named in the summary. Groups, states (a word mapped to a tone), counts, a highlight, column heads and stages. Anything the spec names but can't be drawn is listed under the chart. Hover or focus traces a box; click, Enter or Space selects it and fires `chart-select`; arrows, Home and End move between boxes. Each chart writes a summary sentence and a values table. Draw from markup (`figure[data-chart]` with a JSON spec) or with `linksChart.draw(figure, spec)`, which returns `{ update, destroy }`. In Node, `require()` gives the layout functions.
+- **Tokens (additive):** `--ai`, `--warn`, `--series-1` to `--series-4`, `--series-other`, `--fs-read`, `--fw-head`, `--section`, `--motion-fade`, `--btn-sunk`, `--tool-top`, `--tool-top-hover`, `--tool-hi`, `--tool-contact`. Nothing removed or renamed.
+- **Agents:** `AGENTS.md` adds the links chart to the install and verify steps (it also copies `shared/sr-only.css`).
+- **Tests:** `npm test` now runs the links chart's layout tests in Node first (`npm run test:unit` runs them alone), then the browser tests.
+- **Media:** `links-trace.gif`, `links-down-phone.gif` and two stills. The media script can now set a clip's viewport and record a still.
+
 ## v0.2.0 · period strip
 
 - **New component: period strip** (`src/components/period-strip/`). A run of periods in a table cell, one small tile a period, toned `.pt--ok`, `.pt--risk`, `.pt--alert` or `.pt--void`, with `.pt--ev` for an event. One shared tip reads the hovered tile (period, run, state, event and the spell it sits in), and one shared band lights its column down the table. Stacked runs (`.pstrip-set`), a month axis (`.pstrip-axis`), opt-in keyboard stepping, touch, and `periodStrip.label(root)` to name runs added later. Demo on invented weather-station data, README, tests in three engines, and three gifs.

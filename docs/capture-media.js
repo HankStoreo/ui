@@ -389,6 +389,70 @@ const CLIPS = [
       await sleep(500)
     },
   },
+  {
+    name: 'links-trace',
+    page: 'links-chart',
+    crop: '#readings',
+    vw: 1300,
+    padBottom: 40,
+    alt: 'Hovering boxes in a chart of how weather readings become a forecast: each box lights its links and the rest fade back, then a box is clicked and its links are listed under the chart.',
+    async run(page) {
+      const box = (label) => `#readings .c-node:has-text("${label}")`
+      await glide(page, box('Rain gauges'), 600, TILE)
+      await sleep(1100)
+      for (const label of ['Range check', 'Gap filling', 'Forecast model', 'Verification']) {
+        await glide(page, box(label), 420, TILE)
+        await sleep(label === 'Verification' ? 1600 : 1100)
+      }
+      await glide(page, box('Rain radar'), 520, TILE)
+      await sleep(700)
+      await press(page)
+      await sleep(1600)
+      await away(page)
+      await sleep(900)
+    },
+  },
+  {
+    name: 'links-down-phone',
+    page: 'links-chart',
+    crop: '#cycle',
+    vw: 390,
+    alt: "On a phone-width screen, a top-to-bottom chart of a morning's forecast run: each step shows its state as a word (done, late, missed, estimated, waiting); hovering a step lights its links.",
+    async run(page) {
+      const box = (label) => `#cycle .c-node:has-text("${label}")`
+      await sleep(600)
+      for (const label of ['Satellite', 'Fill', 'Quality', 'Model', 'Issue']) {
+        await glide(page, box(label), 420, TILE)
+        await sleep(1100)
+      }
+      await away(page)
+      await sleep(800)
+    },
+  },
+  {
+    name: 'links-stages',
+    still: true,
+    page: 'links-chart',
+    crop: '#stages',
+    vh: 1000,
+    alt: 'A top-to-bottom links chart drawn in four stages (observe, check, model, issue), each a shaded well behind its rows, with verification looping back up the right-hand side to the model.',
+    async run() {
+      await sleep(300)
+    },
+  },
+  {
+    name: 'links-loop',
+    still: true,
+    page: 'links-chart',
+    crop: '#readings',
+    vw: 1300,
+    padBottom: 40,
+    alt: 'The readings-to-forecast chart with Verification hovered: its link back into the forecast model is drawn as a loop running back, and the boxes it touches stay lit.',
+    async run(page) {
+      await glide(page, '#readings .c-node:has-text("Verification")', 300, TILE)
+      await sleep(900)
+    },
+  },
 ]
 
 // Hide everything but the target (and the pointer dot), so neighbouring rows don't show at the crop's edges.
@@ -415,7 +479,7 @@ async function contentBox(target) {
 
 async function record(browser, clip) {
   const context = await browser.newContext({
-    viewport: { width: VIEW.width / Z, height: VIEW.height / Z },
+    viewport: { width: clip.vw || VIEW.width / Z, height: clip.vh || VIEW.height / Z },
     deviceScaleFactor: Z,
     colorScheme: clip.theme || 'light',
   })
@@ -424,7 +488,7 @@ async function record(browser, clip) {
   await context.addInitScript(() =>
     addEventListener('DOMContentLoaded', () => {
       const s = document.createElement('style')
-      s.textContent = 'h2, .demo-bar, .demo-note, .kpis-cap, .key, #presses { visibility: hidden; }'
+      s.textContent = 'h2, h2 + p, .demo-bar, .demo-note, .kpis-cap, .key, #presses { visibility: hidden; }'
       document.head.append(s)
     }),
   )
@@ -447,8 +511,8 @@ async function record(browser, clip) {
   await cdp.send('Page.startScreencast', {
     format: 'png',
     everyNthFrame: 1,
-    maxWidth: VIEW.width,
-    maxHeight: VIEW.height,
+    maxWidth: (clip.vw || VIEW.width / Z) * Z,
+    maxHeight: (clip.vh || VIEW.height / Z) * Z,
   })
   let start = Date.now() / 1000
   if (clip.reload) {
@@ -495,8 +559,8 @@ function encode(clip, { frames, start, end, box }) {
   const even = (n) => Math.max(2, Math.round(n / 2) * 2)
   const x = Math.max(0, box.x - pad),
     y = Math.max(0, box.y - top)
-  const w = even(Math.min(VIEW.width - x, box.width + pad * 2)),
-    h = even(Math.min(VIEW.height - y, box.height + top + (clip.padBottom ?? 24) * Z))
+  const w = even(Math.min((clip.vw || VIEW.width / Z) * Z - x, box.width + pad * 2)),
+    h = even(Math.min((clip.vh || VIEW.height / Z) * Z - y, box.height + top + (clip.padBottom ?? 24) * Z))
   const crop = `crop=${w}:${h}:${even(x)}:${even(y)}`
   execFileSync('ffmpeg', [
     '-y',
@@ -515,6 +579,15 @@ function encode(clip, { frames, start, end, box }) {
     join(seq, '%05d.png'),
   ])
 
+  if (clip.still) {
+    const last = readdirSync(seq)
+      .filter((f) => f.endsWith('.png'))
+      .sort()
+      .pop()
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(seq, last), join(OUT, `${clip.name}.png`)])
+    console.log(`${clip.name}: still, ${w}x${h} device px`)
+    return
+  }
   const gifW = Math.min(GIF_MAX_W, w)
   const pngs = readdirSync(seq)
     .filter((f) => f.endsWith('.png'))

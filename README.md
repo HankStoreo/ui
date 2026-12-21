@@ -7,6 +7,9 @@ Small UI components in plain CSS and JavaScript. There's no framework and no bui
 | [Button](src/components/button/) | A lit button with primary, go and danger variants, busy and disabled states, and a press guard. | [Live demo](https://hankstoreo.github.io/ui/src/components/button/) |
 | [KPI tile](src/components/kpi-tile/) | A band of figures, each with a label, an optional change line, a sparkline and a definition. | [Live demo](https://hankstoreo.github.io/ui/src/components/kpi-tile/) |
 | [Period strip](src/components/period-strip/) | A run of periods in a table cell, one small tile a month, toned by state, with a tip that reads the spell and a band down the column. | [Live demo](https://hankstoreo.github.io/ui/src/components/period-strip/) |
+| [Links chart](src/components/links-chart/) | What feeds what: boxes in columns (or rows, on a phone) joined by links, with loops, lanes, states and stages; hover to trace, click to select. | [Live demo](https://hankstoreo.github.io/ui/src/components/links-chart/) |
+
+<img src="docs/media/links-trace.gif" alt="Hovering boxes in a chart of how weather readings become a forecast: each box lights its links and the rest fade back, then a box is clicked and its links are listed under the chart." width="600">
 
 <img src="docs/media/period-strip.gif" alt="Hovering along a station's rainfall run: the tip reads each month's state and spell, then the pointer moves down a column and the band lights that month across every station." width="600">
 
@@ -69,7 +72,7 @@ npx playwright install
 npm test
 ```
 
-The tests run every component test and every demo page (including an axe accessibility scan in light and dark) in Chromium, Firefox and WebKit.
+The tests run the links chart's layout tests in Node (`node --test`), then every component test and every demo page (including an axe accessibility scan in light and dark) in Chromium, Firefox and WebKit.
 
 `npm run check` runs [Biome](https://biomejs.dev) (lint with the recommended rules, warnings fail, plus a format check) and confirms `package.json`'s version matches the latest changelog entry. The lint covers the components' CSS and JavaScript, the tests and the media script. The inline scripts in the demo pages aren't linted, because Biome's HTML support is partial. The formatter covers the tests and tooling only: the component files are exported from an upstream design kit and keep its layout. `npm run format` applies it.
 

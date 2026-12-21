@@ -6,6 +6,7 @@
   "files": {
     "includes": [
       "src/**/*.js",
+      "!src/components/links-chart/links-chart.js",
       "src/**/*.css",
       "test/**/*.js",
       "docs/capture-media.js",

@@ -1,0 +1,235 @@
+/* Links chart. Nodes in columns (or rows, read downwards) joined by links; a link that points back draws as a loop.
+   Drawn by links-chart.js into figure.chart: a head (title, subtitle, legend), the plot, a summary sentence, a
+   values table in a disclosure, and diagnostics for anything the spec names but can't draw.
+   Kit classes are kept: .chart, .chart-*, .c-* (marks), .is-* (state). Tones on a node or a state word: ok, warn,
+   alert, ai, ink, mute. Needs tokens.css and shared/sr-only.css. Dark theme and reduced motion follow tokens.css. */
+/* Bundled pieces the chart composes with, scoped to the chart: border-box sizing, the values disclosure (.fold--quiet),
+   the reading table it holds (.tw, table.rtable) and the tool button the trace controls use (.tool).
+   :where() keeps their weight as low as a bare class. */
+:where(.chart), :where(.chart) *, :where(.chart) *::before, :where(.chart) *::after { box-sizing: border-box; }
+:where(.chart) .fold { margin-top: var(--section); interpolate-size: allow-keywords; }
+:where(.chart) .fold:first-child { margin-top: 0; }
+:where(.chart) .fold > summary { list-style: none; cursor: pointer; }
+:where(.chart) .fold > summary::-webkit-details-marker { display: none; }
+:where(.chart) .fold--quiet > summary::before { content: '\203A'; display: inline-block; width: 0.75em; text-align: center; color: var(--ink-faint); font-weight: 400; transition: transform var(--motion-quick) var(--ease), color var(--t-fast); }
+:where(.chart) .fold--quiet[open] > summary::before { transform: rotate(90deg); color: var(--ink); }
+:where(.chart) .fold > summary:hover::before { color: var(--ink); }
+:where(.chart) .fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:where(.chart) .fold::details-content { opacity: 0; transition: opacity var(--motion-fade) var(--ease), content-visibility var(--motion-fade) allow-discrete; }
+:where(.chart) .fold[open]::details-content { opacity: 1; }
+@supports (interpolate-size: allow-keywords) {
+  :where(.chart) .fold::details-content { display: flow-root; block-size: 0; overflow: clip; overflow-clip-margin: 24px; transition: block-size var(--motion-fade) var(--ease), opacity var(--motion-fade) var(--ease), content-visibility var(--motion-fade) allow-discrete; }
+  :where(.chart) .fold[open]::details-content { block-size: auto; }
+}
+:where(.chart) .fold--quiet { margin-top: var(--space-1); }
+:where(.chart) .fold--quiet > summary { display: inline-flex; gap: var(--space-1); font-size: var(--fs-note); color: var(--ink-dim); transition: color var(--t-fast); }
+:where(.chart) .fold--quiet > summary:hover { color: var(--ink); }
+:where(.chart) .tw { overflow-x: auto; background: var(--panel); border: 1px solid var(--hair); border-radius: var(--radius-box); --depth-in: calc(var(--depth) + 1); margin: 0 0 var(--space-3); }
+:where(.chart) .tw { --cue-w: 3px; --cue-on: color-mix(in srgb, var(--ink-faint) 65%, transparent); --cue-s: transparent; --cue-e: transparent; --tw-lift: 0 0 transparent; box-shadow: calc(-1 * var(--cue-w)) 0 0 0 var(--cue-s), var(--cue-w) 0 0 0 var(--cue-e), var(--tw-lift); transition: box-shadow var(--t-fast); }
+:where(.chart) .tw > table { width: 100%; }
+:where(.chart) table.rtable { width: 100%; border-collapse: collapse; font-family: var(--font-body); font-size: var(--fs-body); line-height: 1.5; color: var(--ink-body); }
+:where(.chart) table.rtable th, :where(.chart) table.rtable td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--hair); overflow-wrap: break-word; }
+:where(.chart) table.rtable thead th { font-weight: var(--fw-mid); color: var(--ink); background: var(--th-bg);  border-bottom-color: var(--hair-strong); }
+:where(.chart) table.rtable td:first-child, :where(.chart) table.rtable tbody th { color: var(--ink); font-weight: 400; }
+:where(.chart) .tw > table.rtable :is(th, td) { min-width: 7rem; }
+:where(.chart) .tw > table.rtable td:first-child, :where(.chart) .tw > table.rtable tbody th:first-child { min-width: 9rem; }
+:where(.chart) table.rtable :is(th, td).id { width: 1%; min-width: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+:where(.chart) table.rtable td.c, :where(.chart) table.rtable th.c { text-align: center; font-variant-numeric: tabular-nums; }
+:where(.chart) table.rtable td.num, :where(.chart) table.rtable th.num { text-align: right; font-variant-numeric: tabular-nums; }
+:where(.chart) table.rtable :is(th, td):is(.c, .num, .fit) { width: 1%; white-space: nowrap; }
+:where(.chart) .tw > table.rtable :is(th, td):is(.id, .c, .num, .fit) { min-width: 0; }
+:where(.chart) .tw > table tbody tr:last-child > td { border-bottom: 0; }
+:where(.chart) table.rtable { --th-bg: color-mix(in srgb, var(--ink) 4%, var(--panel)); }
+:where(.chart) .tool { --tool-base: var(--ground); --tool-ring: var(--accent); --tool-focus: 0 0 0 0 transparent; appearance: none; display: inline-flex; align-items: center; gap: var(--space-1); font-family: var(--font-body); font-size: var(--fs-note); font-weight: 400; line-height: 1.25; letter-spacing: 0; text-transform: none; text-decoration: none; white-space: nowrap; color: var(--ink-dim); border: 1px solid var(--hair-strong); border-radius: var(--radius-control); padding: var(--space-1) var(--space-2); cursor: pointer; background: linear-gradient(color-mix(in srgb, var(--tool-base) var(--tool-top), var(--btn-light)), color-mix(in srgb, var(--tool-base) 94%, var(--btn-shade))); box-shadow: var(--tool-focus), inset 0 1px 0 color-mix(in srgb, var(--btn-light) var(--tool-hi), transparent), 0 1px 1px color-mix(in srgb, var(--btn-shade) var(--tool-contact), transparent); transition: border-color var(--t-fast), color var(--t-fast), box-shadow var(--motion-swap) var(--ease); }
+@media (hover: hover) {
+  :where(.chart) .tool:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--ink); border-color: var(--ink); background: linear-gradient(color-mix(in srgb, var(--tool-base) var(--tool-top-hover), var(--btn-light)), color-mix(in srgb, var(--tool-base) 94%, var(--btn-shade))); }
+}
+:where(.chart) .tool:focus-visible { outline: 2px solid transparent; outline-offset: 2px; --tool-focus: 0 0 0 2px var(--ground), 0 0 0 4px var(--tool-ring); }
+:where(.chart) .tool:active:not(:disabled):not([aria-disabled="true"]) { box-shadow: var(--tool-focus), inset 0 1px 3px color-mix(in srgb, var(--btn-shade) 25%, transparent); transition-duration: var(--motion-quick); }
+:where(.chart) .tool--on, :where(.chart) .tool[aria-pressed="true"], :where(.chart) .tool--on:hover:not(:disabled):not([aria-disabled="true"]), :where(.chart) .tool[aria-pressed="true"]:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--ink); border-color: var(--ink); background: color-mix(in srgb, var(--ground) 90%, var(--ink)); box-shadow: var(--tool-focus), inset 0 2px 3px color-mix(in srgb, var(--btn-shade) var(--btn-sunk), transparent); }
+:where(.chart) .tool[aria-pressed="true"]::before { content: "\2713"; font-size: 0.95em; line-height: 1; }
+:where(.chart) .tool:disabled, :where(.chart) .tool[aria-disabled="true"] { color: var(--ink-faint); background: transparent; border-color: var(--hair); cursor: not-allowed; box-shadow: var(--tool-focus); text-shadow: none; }
+:where(.chart) .tool[aria-busy="true"] { cursor: progress; }
+@media print {
+  :where(.chart) .tool { background: none; box-shadow: none; text-shadow: none; }
+}
+
+/* The chart frame, then the links kind. */
+figure.chart {
+  position: relative; margin: 0; min-width: 0; padding: var(--pad-box);
+  background: var(--panel); border: 1px solid var(--hair); border-radius: var(--radius-box);
+  --depth-in: calc(var(--depth) + 1);
+  --chart-pal: 85%;
+}
+.chart-title { margin: 0; font-size: var(--fs-body); font-weight: var(--fw-head); color: var(--ink); }
+.chart-sub { margin: 2px 0 0; font-size: var(--fs-note); color: var(--ink-dim); }
+.chart-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: var(--space-2) 0 var(--space-1); font-size: var(--fs-note); color: var(--ink-body); }
+.chart-legend > span { display: inline-flex; align-items: center; gap: var(--space-1); transition: opacity var(--motion-swap) var(--ease); }
+.chart-legend[hidden] { display: none; }
+
+.chart-legend.chart-legend--rows { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: start; gap: var(--space-1) var(--space-3); }
+.chart-legend-h { color: var(--ink-dim); font-weight: var(--fw-mid); }
+.chart-legend-row { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.chart-legend-row > span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.chart-sw { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--cat, var(--hair-strong)) var(--chart-pal, 100%), var(--panel)); }
+.chart-sw--line { width: 16px; height: 2px; border-radius: 1px; }
+figure.chart svg.chart-key { display: inline-block; flex: none; width: 18px; height: 10px; overflow: visible; }
+
+.chart-scroll { overflow-x: auto; }
+.chart-plot { min-width: var(--min, 560px); padding: 0 var(--r, 24px) 0 var(--l, 48px); }
+.chart--live .chart-plot { min-width: 0; padding: 0; }
+
+figure.chart svg { display: block; width: 100%; overflow: visible; }
+.chart--live svg.chart-svg { width: auto; max-width: none; }
+figure.chart svg text { font-family: var(--font-body); font-size: var(--fs-micro); fill: var(--ink-faint); font-variant-numeric: tabular-nums; }
+
+figure.chart svg .c-grid { stroke: var(--hair); stroke-width: 1; stroke-dasharray: 2 4; }
+figure.chart svg .c-axis { stroke: var(--hair-strong); stroke-width: 1; }
+figure.chart svg .c-label { fill: var(--ink); font-size: var(--fs-note); }
+figure.chart svg .c-dim { fill: var(--ink-dim); }
+figure.chart svg .c-val { fill: var(--ink); font-size: var(--fs-note); font-weight: 600; }
+figure.chart svg .c-na { fill: var(--ink-faint); font-size: var(--fs-note); }
+figure.chart svg .c-mark { fill: color-mix(in srgb, var(--cat, var(--series-other)) var(--chart-pal), var(--panel)); }
+figure.chart svg .c-line { fill: none; stroke: var(--cf, color-mix(in srgb, var(--cat, var(--series-other)) var(--chart-pal), var(--panel))); stroke-width: 2;
+  stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+
+figure.chart svg .c-ref { stroke: color-mix(in srgb, var(--ink) 50%, transparent); stroke-width: 1; stroke-dasharray: 3 3; }
+figure.chart svg .c-pill rect { fill: var(--panel); stroke: var(--hair-strong); }
+figure.chart svg .c-pill text { fill: var(--ink-dim); }
+.chart-note { margin: var(--space-2) 0 0; font-size: var(--fs-note); color: var(--ink-faint); }
+
+.chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-1) var(--space-3); flex-wrap: wrap; }
+.chart-head-t { min-width: 0; flex: 1 1 16em; }
+.chart-head-t .chart-title { margin: 0; }
+
+.chart-fig { flex: 0 1 auto; max-width: 100%; text-align: right; line-height: 1.25; }
+.chart-fig:empty { display: none; }
+.chart-fig b { display: block; font-size: var(--fs-read); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 14px color-mix(in srgb, var(--ink) calc(12% * var(--raise-on)), transparent); }
+
+.chart-fig span { font-size: var(--fs-note); color: var(--ink-dim); }
+.chart-delta { color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chart--live .chart-scroll { margin-top: var(--space-2); }
+.chart-card {
+  position: absolute; z-index: 3; top: 0; left: 0; min-width: 160px; pointer-events: none; opacity: 0;
+  padding: var(--space-2) 10px; background: var(--panel); border: 1px solid var(--hair); border-radius: var(--radius-inner, 6px);
+  font-size: var(--fs-note); color: var(--ink-body);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--btn-shade) 6%, transparent), 0 6px 16px -4px color-mix(in srgb, var(--btn-shade) 16%, transparent),
+    0 18px 36px -12px color-mix(in srgb, var(--btn-shade) 18%, transparent);
+  transition: opacity var(--motion-swap) var(--ease), transform calc(var(--motion-swap) / 2) var(--motion-move-ease);
+}
+.chart.is-card .chart-card { opacity: 1; }
+.chart-card-h { color: var(--ink-dim); margin-bottom: 4px; }
+.chart-card-r { display: flex; align-items: center; gap: var(--space-2); line-height: 1.6; transition: opacity var(--motion-swap) var(--ease); }
+.chart-card-r b { margin-left: auto; padding-left: var(--space-3); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.chart-card-r[data-dim] { opacity: .45; }
+.chart-card-ref, .chart-card-ref b { color: var(--ink-dim); font-weight: 400; }
+.chart-na, b.chart-na { color: var(--ink-faint); font-weight: 400; }
+
+.chart-step { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); font-size: var(--fs-note); color: var(--ink-dim); }
+.chart-step-l { display: inline-flex; align-items: center; gap: var(--space-1); }
+.chart-step-s { font: inherit; color: var(--ink); max-width: 14em; }
+.chart-step-o { flex: 1 1 18em; color: var(--ink); }
+.chart-summary { margin: var(--space-2) 0 0; font-size: var(--fs-note); color: var(--ink-body); max-width: 90ch; line-height: 1.5; }
+.chart-values { margin-top: var(--space-2); font-size: var(--fs-note); }
+
+.chart-values > summary { width: max-content; }
+.chart-values > .tw { margin-top: var(--space-2); overflow-x: auto; }
+.chart-diag { margin: var(--space-2) 0 0; padding-left: 1.2em; font-size: var(--fs-note); color: var(--ink-dim); }
+.chart-diag[hidden] { display: none; }
+
+:is(.chart-gantt-detail, .chart-links-detail) { padding-top: var(--space-2); border-top: 1px solid var(--hair); font-size: var(--fs-note); color: var(--ink); overflow-wrap: break-word; }
+:is(.chart-gantt-detail, .chart-links-detail) p { margin: var(--space-2) 0; line-height: 1.6; }
+:is(.chart-gantt-detail, .chart-links-detail) .tool { max-width: 100%; white-space: normal; text-align: left; }
+.chart-gantt-card { max-width: calc(100% - var(--space-3)); box-sizing: border-box; overflow-wrap: break-word; }
+.chart--draw .c-after { transition: opacity calc(var(--motion-state) * 1.5) var(--ease) calc(var(--motion-state) * 2.4 + var(--i, 0) * 70ms); }
+.chart--draw:not(.is-drawn) .c-after { opacity: 0; }
+
+.chart-values-sum { margin: var(--space-2) 0 0; color: var(--ink-body); max-width: 90ch; line-height: 1.5; }
+.chart-card-big { font-size: var(--fs-read); font-weight: var(--fw-head); color: var(--ink); font-variant-numeric: tabular-nums; margin-bottom: 2px; }
+.chart-card-n { max-width: 260px; margin-top: 4px; color: var(--ink-dim); line-height: 1.45; }
+
+.chart--draw .c-grow { transform-box: fill-box; transform-origin: 50% 100%; transition: transform calc(var(--motion-state) * 2) var(--motion-move-ease) calc(var(--i, 0) * 45ms); }
+.chart--draw:not(.is-drawn) .c-grow { transform: scaleY(0); }
+.chart--draw .c-grow-x { transition: transform calc(var(--motion-state) * 2) var(--motion-move-ease) calc(var(--i, 0) * 70ms); }
+.chart--draw:not(.is-drawn) .c-grow-x { transform: scaleX(0); }
+.chart--draw svg .c-trace { stroke-dasharray: 1 1; transition: stroke-dashoffset calc(var(--motion-state) * 3.2) var(--motion-move-ease) calc(var(--i, 0) * 160ms); }
+.chart--draw:not(.is-drawn) svg .c-trace { stroke-dashoffset: 1; }
+
+.chart--draw svg .c-fade { transition: opacity calc(var(--motion-state) * 2) var(--ease) calc(var(--motion-state) + var(--i, 0) * 160ms); }
+.chart--draw:not(.is-drawn) svg .c-fade { opacity: 0; }
+
+@media print {
+  .chart-values::details-content { content-visibility: visible; display: block; }
+  .chart-card, .chart-step, figure.chart svg .c-guide, figure.chart svg .c-glow { display: none; }
+  .chart--draw .c-grow, .chart--draw .c-grow-x, .chart--draw .c-after, .chart--draw .c-node, .chart--draw svg .c-trace, .chart--draw svg .c-fade { transform: none; opacity: 1; stroke-dashoffset: 0; transition: none; }
+}
+
+.chart-plot:has(> .c-nodes) { position: relative; }
+.c-nodes { position: absolute; left: 0; top: 0; pointer-events: none; }
+.chart .c-nlab { font-size: var(--fs-note); }
+.c-node {
+  position: absolute; box-sizing: border-box; display: flex; justify-content: space-between; gap: var(--space-2);
+  padding: 5px 10px 0 calc(10px + var(--c-edge, 0px)); border: 1px solid var(--hair); border-radius: var(--radius-inner);
+  background: var(--lift-rim), var(--panel); box-shadow: inset var(--c-edge, 0px) 0 0 var(--c-cat, transparent), var(--lift);
+  color: var(--ink); font-size: var(--fs-note); line-height: 16px; cursor: pointer; pointer-events: auto; outline: none;
+  transition: opacity calc(var(--motion-state) * 2) var(--ease) calc(var(--motion-state) + var(--i, 0) * 160ms),
+    box-shadow var(--motion-swap) var(--ease), border-color var(--motion-swap) var(--ease), filter var(--motion-swap) var(--ease);
+}
+.chart--draw:not(.is-drawn) .c-node { opacity: 0; }
+.c-node .c-nlab { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-node--mute .c-nlab { color: var(--ink-dim); }
+.c-node--wrap .c-nlab { text-overflow: clip; }
+.c-node.is-hover { box-shadow: inset var(--c-edge, 0px) 0 0 var(--c-cat, transparent), var(--lift-hover); border-color: var(--hair-strong); }
+
+.c-node.c-node--ok { border-color: color-mix(in srgb, var(--led-ok) 55%, var(--hair)); }
+
+.chart { --c-done-bg: color-mix(in srgb, var(--ok) 12%, var(--panel)); }
+.c-node.c-node--ok { background: var(--c-done-bg); box-shadow: inset var(--c-edge, 0px) 0 0 var(--c-cat, transparent); }
+.c-node.c-node--ok.is-hover { box-shadow: inset var(--c-edge, 0px) 0 0 var(--c-cat, transparent), var(--lift-hover); }
+.c-tick::before {
+  content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 5.2 4 7.6 8.6 2.4' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 5.2 4 7.6 8.6 2.4' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.c-node.c-node--warn { border-color: var(--edge-warn); }
+.c-node.c-node--alert { border-color: var(--edge-alert); }
+.c-node.c-node--ai { border-color: color-mix(in srgb, var(--ai) 50%, var(--hair)); }
+.c-node.c-node--mute { border-color: var(--hair-strong); border-style: dashed; }
+.c-node.is-hot { border-color: var(--accent); }
+.c-node.is-sel { border-color: var(--ink-dim); }
+.c-node.is-sel .c-nlab { font-weight: var(--fw-mid); }
+.c-node:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.c-node .c-ncount { flex: none; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.chart.is-trace .c-node:not(.is-related) { filter: opacity(.4); }
+figure.chart svg .c-flink { fill: none; stroke: var(--ink-faint); stroke-width: 1.2; }
+figure.chart svg .c-flink--hot { stroke: var(--accent); stroke-width: 2; }
+figure.chart svg .c-flink--back { stroke-dasharray: 4 3; }
+figure.chart svg .c-farrow { fill: var(--ink-faint); }
+figure.chart svg .c-farrow--hot { fill: var(--accent); }
+.chart.is-trace svg .c-flink:not(.is-traced) { stroke-opacity: .15; }
+.chart.is-trace svg .c-farrow:not(.is-traced) { fill-opacity: .15; }
+
+figure.chart svg .c-ftrail { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1 1; stroke-dashoffset: var(--from, 1); opacity: 0; pointer-events: none; }
+figure.chart svg .c-ftrail--hot { stroke: var(--accent); }
+figure.chart svg .c-ftrail.is-on { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset calc(var(--motion-state) * 1.5) var(--motion-move-ease); }
+figure.chart svg .c-farrow.is-traced { fill: var(--ink); fill-opacity: 1; transition: fill 120ms var(--ease) var(--arrive, 0ms); }
+figure.chart svg .c-farrow--hot.is-traced { fill: var(--accent); }
+
+.c-node:has(> .c-nstate) { flex-wrap: wrap; align-content: flex-start; row-gap: 0; }
+.c-node .c-nstate { flex-basis: 100%; min-width: 0; white-space: nowrap; font-size: var(--fs-note); line-height: 16px; }
+
+figure.chart { --stage-a: 4%; }
+figure.chart svg .c-stage { fill: color-mix(in srgb, var(--ink) var(--stage-a), transparent); }
+figure.chart svg .c-stagehead { fill: var(--ink-body); font-weight: var(--fw-mid); }
+@media print { figure.chart svg .c-stage { fill: none; stroke: var(--hair-strong); } }
+
+/* Bundled, scoped to the chart: the state word (.sig and its tones). It comes after the chart's rules, as in the
+   upstream kit, because a node's state line carries both. */
+:where(.chart) .sig { font-weight: var(--fw-mid); color: var(--ink-body); }
+:where(.chart) .sig--ok { color: var(--ok); }
+:where(.chart) .sig--warn { color: var(--warn); }
+:where(.chart) .sig--alert { color: var(--alert); }
+:where(.chart) .sig--ai { color: var(--ai); }
+:where(.chart) .sig--ink { color: var(--ink); }
+:where(.chart) .sig--mute { color: var(--ink-faint); font-weight: 400; }
